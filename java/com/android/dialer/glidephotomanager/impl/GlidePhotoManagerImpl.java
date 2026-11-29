@@ -28,8 +28,11 @@ import android.text.TextUtils;
 import android.widget.ImageView;
 import android.widget.QuickContactBadge;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.MainThread;
 import androidx.annotation.Nullable;
+
+import com.bumptech.glide.load.DecodeFormat;
 
 import com.android.dialer.R;
 import com.android.dialer.common.Assert;
@@ -84,6 +87,40 @@ public class GlidePhotoManagerImpl implements GlidePhotoManager {
             DialerBidiFormatter.format(photoInfo.getName())));
     GlideRequest<Drawable> request = buildRequest(GlideApp.with(imageView), photoInfo);
     request.into(imageView);
+  }
+
+  @MainThread
+  @Override
+  public void loadFullscreenContactPhoto(
+      ImageView imageView, PhotoInfo photoInfo, @DrawableRes int defaultDrawableRes) {
+    Assert.isMainThread();
+    imageView.setContentDescription(
+        TextUtils.expandTemplate(
+            appContext.getText(R.string.a11y_glide_photo_manager_contact_photo_description),
+            DialerBidiFormatter.format(photoInfo.getName())));
+
+    GlideRequests requestManager = GlideApp.with(imageView);
+    GlideRequest<Drawable> request;
+    if (!photoInfo.getIsBlocked()
+        && !photoInfo.getIsSpam()
+        && !TextUtils.isEmpty(photoInfo.getPhotoUri())) {
+      request = requestManager.load(parseUri(photoInfo.getPhotoUri()));
+    } else if (!photoInfo.getIsBlocked()
+        && !photoInfo.getIsSpam()
+        && photoInfo.getPhotoId() != 0) {
+      request =
+          requestManager.load(ContentUris.withAppendedId(Data.CONTENT_URI, photoInfo.getPhotoId()));
+    } else {
+      request = requestManager.load(defaultDrawableRes);
+    }
+
+    request
+        .placeholder(defaultDrawableRes)
+        .error(defaultDrawableRes)
+        .fallback(defaultDrawableRes)
+        .format(DecodeFormat.PREFER_ARGB_8888)
+        .centerCrop()
+        .into(imageView);
   }
 
   private GlideRequest<Drawable> buildRequest(GlideRequests requestManager, PhotoInfo photoInfo) {

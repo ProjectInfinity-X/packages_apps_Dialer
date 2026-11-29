@@ -19,6 +19,7 @@ package com.android.dialer.glidephotomanager;
 import android.widget.ImageView;
 import android.widget.QuickContactBadge;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.MainThread;
 
 /** Class to load photo for call/contacts */
@@ -41,4 +42,12 @@ public interface GlidePhotoManager {
    */
   @MainThread
   void loadContactPhoto(ImageView imageView, PhotoInfo photoInfo);
+
+  /**
+   * Load {@code photoInfo} into the fullscreen {@code imageView} without circular cropping, using
+   * {@code defaultDrawableRes} as placeholder and fallback.
+   */
+  @MainThread
+  void loadFullscreenContactPhoto(
+      ImageView imageView, PhotoInfo photoInfo, @DrawableRes int defaultDrawableRes);
 }

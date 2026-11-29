@@ -24,11 +24,12 @@
 
     <ImageView
         android:id="@id/contactgrid_avatar"
-	android:foreground="@drawable/gradientBg"
+        android:foreground="@drawable/gradientBg"
+        android:src="@drawable/nopicbg"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-	android:alpha="0.9"
-	android:scaleType="centerCrop"/>
+        android:alpha="0.9"
+        android:scaleType="centerCrop"/>
 
   <RelativeLayout
       android:id="@+id/incall_ui_container"
@@ -46,13 +47,11 @@
         android:layout_marginStart="12dp"
         android:gravity="start"
         android:orientation="vertical">
-        
-      <ImageView
-          android:id="@id/contactgrid_avatar"
-          android:layout_width="@dimen/incall_avatar_size"
+
+      <Space
+          android:layout_width="0dp"
           android:layout_height="@dimen/incall_avatar_size"
-          android:layout_marginBottom="8dp"
-          android:elevation="2dp"/>
+          android:layout_marginBottom="8dp"/>
 
       <include
           layout="@layout/incall_contactgrid_top_row"

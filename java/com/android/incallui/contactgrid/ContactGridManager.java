@@ -50,6 +50,7 @@ import androidx.core.view.ViewCompat;
 import com.android.dialer.R;
 import com.android.dialer.common.Assert;
 import com.android.dialer.common.LogUtil;
+import com.android.dialer.glide.GlideApp;
 import com.android.dialer.glidephotomanager.GlidePhotoManagerComponent;
 import com.android.dialer.glidephotomanager.PhotoInfo;
 import com.android.dialer.widget.BidiTextView;
@@ -58,6 +59,7 @@ import com.android.incallui.incall.protocol.PrimaryCallState;
 import com.android.incallui.incall.protocol.PrimaryInfo;
 
 import java.util.List;
+import java.util.Objects;
 import android.util.Log;
 import androidx.interpolator.view.animation.LinearOutSlowInInterpolator;
 
@@ -110,6 +112,11 @@ public class ContactGridManager {
   private PrimaryInfo primaryInfo = PrimaryInfo.empty();
   private PrimaryCallState primaryCallState = PrimaryCallState.empty();
   private boolean isInMultiWindowMode;
+  @Nullable private ImageView loadedAvatarImageView;
+  @Nullable private String loadedPhotoUri;
+  @Nullable private Drawable loadedPhotoDrawable;
+  private boolean loadedIsSpam;
+  private boolean hasLoadedAvatar;
   View view;
 
   public ContactGridManager(View view, @Nullable ImageView avatarImageView, int avatarSize,
@@ -327,18 +334,46 @@ public class ContactGridManager {
     if (avatarImageView != null) {
       if (hideAvatar) {
         avatarImageView.setVisibility(View.GONE);
-      } else if (avatarSize > 0 && updateAvatarVisibility()) {
+      } else if (updateAvatarVisibility()) {
         loadPhotoWithGlide();
       }
     }
   }
 
   private void loadPhotoWithGlide() {
+    String currentPhotoUri =
+        primaryInfo.photoUri() != null ? primaryInfo.photoUri().toString() : null;
+    Drawable currentPhotoDrawable =
+        (primaryInfo.photo() != null && primaryInfo.photoType() == ContactPhotoType.CONTACT)
+            ? primaryInfo.photo()
+            : null;
+    boolean currentIsSpam = primaryInfo.isSpam();
+
+    if (hasLoadedAvatar
+        && loadedAvatarImageView == avatarImageView
+        && Objects.equals(loadedPhotoUri, currentPhotoUri)
+        && loadedPhotoDrawable == currentPhotoDrawable
+        && loadedIsSpam == currentIsSpam) {
+      return;
+    }
+
+    hasLoadedAvatar = true;
+    loadedAvatarImageView = avatarImageView;
+    loadedPhotoUri = currentPhotoUri;
+    loadedPhotoDrawable = currentPhotoDrawable;
+    loadedIsSpam = currentIsSpam;
+
+    if (currentPhotoUri == null && currentPhotoDrawable != null && !currentIsSpam) {
+      GlideApp.with(avatarImageView).clear(avatarImageView);
+      avatarImageView.setImageDrawable(currentPhotoDrawable);
+      return;
+    }
+
     PhotoInfo.Builder photoInfoBuilder =
         PhotoInfo.newBuilder()
             .setIsBusiness(primaryInfo.photoType() == ContactPhotoType.BUSINESS)
             .setIsVoicemail(primaryCallState.isVoiceMailNumber())
-            .setIsSpam(primaryInfo.isSpam())
+            .setIsSpam(currentIsSpam)
             .setIsConference(primaryCallState.isConference());
 
     // Contact has a name, that is a number.
@@ -352,8 +387,8 @@ public class ContactGridManager {
       photoInfoBuilder.setFormattedNumber(primaryInfo.number());
     }
 
-    if (primaryInfo.photoUri() != null) {
-      photoInfoBuilder.setPhotoUri(primaryInfo.photoUri().toString());
+    if (currentPhotoUri != null) {
+      photoInfoBuilder.setPhotoUri(currentPhotoUri);
     }
 
     if (primaryInfo.contactInfoLookupKey() != null) {
@@ -362,16 +397,8 @@ public class ContactGridManager {
 
     GlidePhotoManagerComponent.get(context)
         .glidePhotoManager()
-        .loadContactPhoto(avatarImageView, photoInfoBuilder.build());
-        
-     boolean hasPhoto =
-        primaryInfo.photo() != null && primaryInfo.photoType() == ContactPhotoType.CONTACT;
-    if (hasPhoto) {
-        avatarImageView.setImageDrawable(primaryInfo.photo());
-    } else {
-	Drawable defaultImg =  context.getDrawable(R.drawable.nopicbg);
-        avatarImageView.setImageDrawable(defaultImg);
-    }
+        .loadFullscreenContactPhoto(
+            avatarImageView, photoInfoBuilder.build(), R.drawable.nopicbg);
   }
 
   /**
