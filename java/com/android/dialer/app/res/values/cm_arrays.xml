@@ -36,4 +36,16 @@
         <item>@string/display_options_caller_screen_labels_centered_value</item>
     </string-array>
 
+    <string-array name="caller_screen_avatar_entries" translatable="false">
+        <item>@string/display_options_caller_screen_avatar_fullscreen</item>
+        <item>@string/display_options_caller_screen_avatar_circle</item>
+        <item>@string/display_options_caller_screen_avatar_cookie</item>
+    </string-array>
+
+    <string-array name="caller_screen_avatar_values" translatable="false">
+        <item>@string/display_options_caller_screen_avatar_fullscreen_value</item>
+        <item>@string/display_options_caller_screen_avatar_circle_value</item>
+        <item>@string/display_options_caller_screen_avatar_cookie_value</item>
+    </string-array>
+
 </resources>

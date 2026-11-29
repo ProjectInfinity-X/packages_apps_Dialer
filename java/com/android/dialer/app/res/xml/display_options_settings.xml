@@ -49,4 +49,14 @@
       android:defaultValue="@string/display_options_caller_screen_labels_left_value"
       app:iconSpaceReserved="false"/>
 
+  <ListPreference
+      android:dialogTitle="@string/display_options_caller_screen_avatar"
+      android:key="@string/display_options_caller_screen_avatar_key"
+      android:summary="%s"
+      android:entries="@array/caller_screen_avatar_entries"
+      android:entryValues="@array/caller_screen_avatar_values"
+      android:title="@string/display_options_caller_screen_avatar"
+      android:defaultValue="@string/display_options_caller_screen_avatar_fullscreen_value"
+      app:iconSpaceReserved="false"/>
+
 </PreferenceScreen>

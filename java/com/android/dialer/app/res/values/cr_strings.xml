@@ -43,4 +43,14 @@
     <string translatable="false" name="display_options_caller_screen_labels_left_value">left</string>
     <string name="display_options_caller_screen_labels_centered">Centered</string>
     <string translatable="false" name="display_options_caller_screen_labels_centered_value">centered</string>
+
+    <!-- Caller screen avatar -->
+    <string name="display_options_caller_screen_avatar">Caller screen avatar</string>
+    <string translatable="false" name="display_options_caller_screen_avatar_key">caller_screen_avatar_style</string>
+    <string name="display_options_caller_screen_avatar_fullscreen">Fullscreen</string>
+    <string translatable="false" name="display_options_caller_screen_avatar_fullscreen_value">fullscreen</string>
+    <string name="display_options_caller_screen_avatar_circle">Circle</string>
+    <string translatable="false" name="display_options_caller_screen_avatar_circle_value">circle</string>
+    <string name="display_options_caller_screen_avatar_cookie">Cookie</string>
+    <string translatable="false" name="display_options_caller_screen_avatar_cookie_value">cookie</string>
 </resources>

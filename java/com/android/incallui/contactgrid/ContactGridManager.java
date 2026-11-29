@@ -19,6 +19,8 @@ package com.android.incallui.contactgrid;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.drawable.Animatable;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
@@ -123,6 +125,9 @@ public class ContactGridManager {
   @Nullable private Drawable loadedPhotoDrawable;
   private boolean loadedIsSpam;
   private boolean hasLoadedAvatar;
+  @Nullable private final ShapedAvatarImageView shapedAvatarView;
+  @Nullable private final ColorStateList originalTimerTextColors;
+  private boolean isShapedAvatarActive;
   View view;
 
   public ContactGridManager(View view, @Nullable ImageView avatarImageView, int avatarSize,
@@ -152,6 +157,8 @@ public class ContactGridManager {
 
     deviceNumberTextView = view.findViewById(R.id.contactgrid_device_number_text);
     deviceNumberDivider = view.findViewById(R.id.contactgrid_location_divider);
+    shapedAvatarView = view.findViewById(R.id.contactgrid_shaped_avatar);
+    originalTimerTextColors = bottomTimerView.getTextColors();
 
     applyCenteredLayoutIfEnabled();
   }
@@ -422,16 +429,122 @@ public class ContactGridManager {
       contactNameTextView.setTextDirection(nameDirection);
     }
   
-    if (avatarImageView != null) {
-      if (hideAvatar) {
+    String avatarStyle = getCallerScreenAvatarStyle();
+    boolean useShapedAvatar =
+        shapedAvatarView != null
+            && !hideAvatar
+            && middleRowVisible
+            && hasContactAvatarPhoto()
+            && (avatarStyle.equals(
+                    context.getString(R.string.display_options_caller_screen_avatar_circle_value))
+                || avatarStyle.equals(
+                    context.getString(
+                        R.string.display_options_caller_screen_avatar_cookie_value)));
+
+    if (useShapedAvatar) {
+      if (avatarImageView != null) {
         avatarImageView.setVisibility(View.GONE);
-      } else if (updateAvatarVisibility()) {
-        loadPhotoWithGlide();
+      }
+      boolean isCookie =
+          avatarStyle.equals(
+              context.getString(R.string.display_options_caller_screen_avatar_cookie_value));
+      shapedAvatarView.setShape(
+          isCookie ? ShapedAvatarImageView.Shape.COOKIE : ShapedAvatarImageView.Shape.CIRCLE);
+      shapedAvatarView.setVisibility(View.VISIBLE);
+      applyShapedAvatarAppearance(true);
+      loadPhotoWithGlide(shapedAvatarView);
+    } else {
+      if (shapedAvatarView != null) {
+        shapedAvatarView.setVisibility(View.GONE);
+      }
+      applyShapedAvatarAppearance(false);
+      if (avatarImageView != null) {
+        if (hideAvatar) {
+          avatarImageView.setVisibility(View.GONE);
+        } else if (updateAvatarVisibility()) {
+          loadPhotoWithGlide(avatarImageView);
+        }
       }
     }
   }
 
-  private void loadPhotoWithGlide() {
+  private String getCallerScreenAvatarStyle() {
+    SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+    String key = context.getString(R.string.display_options_caller_screen_avatar_key);
+    String defaultValue =
+        context.getString(R.string.display_options_caller_screen_avatar_fullscreen_value);
+    return prefs.getString(key, defaultValue);
+  }
+
+  private boolean hasContactAvatarPhoto() {
+    return (primaryInfo.photo() != null || primaryInfo.photoUri() != null)
+        && primaryInfo.photoType() == ContactPhotoType.CONTACT
+        && !primaryInfo.isSpam();
+  }
+
+  private void applyShapedAvatarAppearance(boolean active) {
+    if (!active && !isShapedAvatarActive) {
+      return;
+    }
+    isShapedAvatarActive = active;
+
+    if (active) {
+      boolean isNightMode =
+          (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+              == Configuration.UI_MODE_NIGHT_YES;
+      int bgColor = isNightMode ? Color.BLACK : Color.WHITE;
+      int textColor = isNightMode ? Color.WHITE : Color.BLACK;
+      view.setBackgroundColor(bgColor);
+
+      statusTextView.setTextColor(textColor);
+      contactNameTextView.setTextColor(textColor);
+      bottomTextView.setTextColor(textColor);
+      forwardedNumberView.setTextColor(textColor);
+      if (isNightMode) {
+        bottomTimerView.setTextColor(originalTimerTextColors);
+      } else {
+        bottomTimerView.setTextColor(textColor);
+      }
+
+      ColorStateList iconTint = ColorStateList.valueOf(textColor);
+      connectionIconImageView.setImageTintList(iconTint);
+      workIconImageView.setImageTintList(iconTint);
+      hdIconImageView.setImageTintList(iconTint);
+      forwardIconImageView.setImageTintList(iconTint);
+      setVoiceTopSpaceHeight(
+          Math.round(24 * context.getResources().getDisplayMetrics().density));
+    } else {
+      view.setBackground(null);
+      statusTextView.setTextColor(Color.WHITE);
+      contactNameTextView.setTextColor(Color.WHITE);
+      bottomTextView.setTextColor(Color.WHITE);
+      forwardedNumberView.setTextColor(Color.WHITE);
+      bottomTimerView.setTextColor(originalTimerTextColors);
+
+      connectionIconImageView.setImageTintList(null);
+      workIconImageView.setImageTintList(null);
+      hdIconImageView.setImageTintList(null);
+      forwardIconImageView.setImageTintList(null);
+      setVoiceTopSpaceHeight(
+          context.getResources().getDimensionPixelSize(R.dimen.incall_avatar_size));
+    }
+  }
+
+  private void setVoiceTopSpaceHeight(int heightPx) {
+    if (!(contactGridLayout instanceof ViewGroup)) {
+      return;
+    }
+    View firstChild = ((ViewGroup) contactGridLayout).getChildAt(0);
+    if (firstChild instanceof Space) {
+      ViewGroup.LayoutParams params = firstChild.getLayoutParams();
+      if (params != null && params.height != heightPx) {
+        params.height = heightPx;
+        firstChild.setLayoutParams(params);
+      }
+    }
+  }
+
+  private void loadPhotoWithGlide(ImageView targetImageView) {
     String currentPhotoUri =
         primaryInfo.photoUri() != null ? primaryInfo.photoUri().toString() : null;
     Drawable currentPhotoDrawable =
@@ -441,7 +554,7 @@ public class ContactGridManager {
     boolean currentIsSpam = primaryInfo.isSpam();
 
     if (hasLoadedAvatar
-        && loadedAvatarImageView == avatarImageView
+        && loadedAvatarImageView == targetImageView
         && Objects.equals(loadedPhotoUri, currentPhotoUri)
         && loadedPhotoDrawable == currentPhotoDrawable
         && loadedIsSpam == currentIsSpam) {
@@ -449,14 +562,14 @@ public class ContactGridManager {
     }
 
     hasLoadedAvatar = true;
-    loadedAvatarImageView = avatarImageView;
+    loadedAvatarImageView = targetImageView;
     loadedPhotoUri = currentPhotoUri;
     loadedPhotoDrawable = currentPhotoDrawable;
     loadedIsSpam = currentIsSpam;
 
     if (currentPhotoUri == null && currentPhotoDrawable != null && !currentIsSpam) {
-      GlideApp.with(avatarImageView).clear(avatarImageView);
-      avatarImageView.setImageDrawable(currentPhotoDrawable);
+      GlideApp.with(targetImageView).clear(targetImageView);
+      targetImageView.setImageDrawable(currentPhotoDrawable);
       return;
     }
 
@@ -489,7 +602,7 @@ public class ContactGridManager {
     GlidePhotoManagerComponent.get(context)
         .glidePhotoManager()
         .loadFullscreenContactPhoto(
-            avatarImageView, photoInfoBuilder.build(), R.drawable.nopicbg);
+            targetImageView, photoInfoBuilder.build(), R.drawable.nopicbg);
   }
 
   /**

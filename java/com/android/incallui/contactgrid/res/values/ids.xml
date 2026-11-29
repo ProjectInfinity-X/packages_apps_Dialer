@@ -26,6 +26,7 @@
   <item name="contactgrid_bottom_text" type="id"/>
   <item name="contactgrid_bottom_timer" type="id"/>
   <item name="contactgrid_avatar" type="id"/>
+  <item name="contactgrid_shaped_avatar" type="id"/>
   <item name="contactgrid_top_row" type="id"/>
   <item name="contactgrid_bottom_row" type="id"/>
   <item name="contactgrid_top_row_space" type="id"/>

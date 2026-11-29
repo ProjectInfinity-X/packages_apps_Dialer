@@ -133,6 +133,15 @@
           android:layout_marginStart="24dp"
           android:layout_marginEnd="24dp"/>
 
+      <com.android.incallui.contactgrid.ShapedAvatarImageView
+          android:id="@id/contactgrid_shaped_avatar"
+          android:layout_width="136dp"
+          android:layout_height="136dp"
+          android:layout_gravity="center_horizontal"
+          android:layout_marginTop="44dp"
+          android:layout_marginBottom="8dp"
+          android:visibility="gone"/>
+
       <TextView
           android:id="@+id/incall_important_call_badge"
           android:textStyle="bold"
