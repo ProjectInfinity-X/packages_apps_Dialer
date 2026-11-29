@@ -57,6 +57,11 @@ public class PhoneCallDetailsHelper {
 
   private final CachedNumberLookupService cachedNumberLookupService;
 
+  private final Typeface nameTypefaceNormal =
+      Typeface.create("variable-display-small-emphasized", Typeface.NORMAL);
+  private final Typeface nameTypefaceBold =
+      Typeface.create("variable-display-small-emphasized", Typeface.BOLD);
+
   /** List of items to be concatenated together for accessibility descriptions */
   private final ArrayList<CharSequence> descriptionItems = new ArrayList<>();
 
@@ -162,10 +167,10 @@ public class PhoneCallDetailsHelper {
 
     setNameView(views, details);
 
-    // Bold if not read
-    Typeface typeface = details.isRead ? Typeface.DEFAULT : Typeface.DEFAULT_BOLD;
-    views.nameView.setTypeface(typeface);
-    views.callLocationAndDate.setTypeface(typeface);
+    // Bold if not read, preserving the variable emphasized font family.
+    views.nameView.setTypeface(details.isRead ? nameTypefaceNormal : nameTypefaceBold);
+    views.callLocationAndDate.setTypeface(
+        details.isRead ? Typeface.DEFAULT : Typeface.DEFAULT_BOLD);
     views.callLocationAndDate.setTextColor(
         details.isRead
             ? ThemeComponent.get(context).theme().getTextColorSecondary()
