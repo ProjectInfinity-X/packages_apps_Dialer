@@ -18,10 +18,10 @@
 package com.android.dialer.lettertile;
 
 import android.content.res.Resources;
-import android.content.res.TypedArray;
 import android.graphics.Bitmap;
 import android.graphics.Bitmap.Config;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.Outline;
 import android.graphics.Paint;
@@ -87,20 +87,23 @@ public class LetterTileDrawable extends Drawable {
   public static final int SHAPE_RECTANGLE = 2;
 
   /** Default icon scale for vector drawable. */
-  private static final float VECTOR_ICON_SCALE = 0.58f;
+  private static final float VECTOR_ICON_SCALE = 0.52f;
+
+  /** Subtle inner ring thickness as a fraction of the tile's smaller dimension. */
+  private static final float BORDER_WIDTH_RATIO = 0.025f;
 
   /** Reusable components to avoid new allocations */
   private final Paint paint = new Paint();
+
+  private final Paint borderPaint = new Paint();
 
   private final Rect rect = new Rect();
   private final char[] firstChar = new char[1];
 
   /** Letter tile */
-  @NonNull
-  private final TypedArray colors;
-
   private final int spamColor;
   private final int defaultColor;
+  private final int borderColor;
   private final int tileFontColor;
   private final float letterToTileRatio;
   @NonNull private final Drawable defaultPersonAvatar;
@@ -120,23 +123,40 @@ public class LetterTileDrawable extends Drawable {
   private String displayName;
 
   public LetterTileDrawable(final Resources res) {
-    colors = res.obtainTypedArray(R.array.letter_tile_colors);
     spamColor = res.getColor(R.color.spam_contact_background, null);
     defaultColor = res.getColor(R.color.letter_tile_default_color, null);
+    borderColor = res.getColor(R.color.letter_tile_border_color, null);
     tileFontColor = res.getColor(R.color.letter_tile_font_color, null);
     letterToTileRatio = res.getFraction(R.dimen.letter_to_tile_ratio, 1, 1);
-    defaultPersonAvatar = res.getDrawable(R.drawable.quantum_ic_person_vd_theme_24, null);
-    defaultBusinessAvatar = res.getDrawable(R.drawable.quantum_ic_business_vd_theme_24, null);
-    defaultVoicemailAvatar = res.getDrawable(R.drawable.quantum_ic_voicemail_vd_theme_24, null);
-    defaultSpamAvatar = res.getDrawable(R.drawable.quantum_ic_report_vd_theme_24, null);
-    defaultConferenceAvatar = res.getDrawable(R.drawable.quantum_ic_group_vd_theme_24, null);
+    defaultPersonAvatar =
+        loadTintedDrawable(res, R.drawable.quantum_ic_person_vd_theme_24, tileFontColor);
+    defaultBusinessAvatar =
+        loadTintedDrawable(res, R.drawable.quantum_ic_business_vd_theme_24, tileFontColor);
+    defaultVoicemailAvatar =
+        loadTintedDrawable(res, R.drawable.quantum_ic_voicemail_vd_theme_24, tileFontColor);
+    defaultSpamAvatar =
+        loadTintedDrawable(res, R.drawable.quantum_ic_report_vd_theme_24, tileFontColor);
+    defaultConferenceAvatar =
+        loadTintedDrawable(res, R.drawable.quantum_ic_group_vd_theme_24, tileFontColor);
 
-    paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+    paint.setTypeface(Typeface.create("variable-display-small-emphasized", Typeface.NORMAL));
     paint.setTextAlign(Align.CENTER);
     paint.setAntiAlias(true);
+    paint.setSubpixelText(true);
     paint.setFilterBitmap(true);
     paint.setDither(true);
+
+    borderPaint.setStyle(Paint.Style.STROKE);
+    borderPaint.setAntiAlias(true);
+    borderPaint.setColor(borderColor);
+
     color = defaultColor;
+  }
+
+  private static Drawable loadTintedDrawable(Resources res, int drawableRes, int tintColor) {
+    Drawable drawable = res.getDrawable(drawableRes, null).mutate();
+    drawable.setTint(tintColor);
+    return drawable;
   }
 
   private Rect getScaledBounds(float scale, float offset) {
@@ -202,9 +222,25 @@ public class LetterTileDrawable extends Drawable {
     final int minDimension = Math.min(bounds.width(), bounds.height());
 
     if (isCircle) {
-      canvas.drawCircle(bounds.centerX(), bounds.centerY(), minDimension / 2, paint);
+      canvas.drawCircle(bounds.centerX(), bounds.centerY(), minDimension / 2f, paint);
     } else {
       canvas.drawRect(bounds, paint);
+    }
+
+    // Draw a subtle hairline inner border for crisp edge definition.
+    final float strokeWidth = Math.max(1f, minDimension * BORDER_WIDTH_RATIO);
+    borderPaint.setStrokeWidth(strokeWidth);
+    final float inset = strokeWidth / 2f;
+    if (isCircle) {
+      canvas.drawCircle(
+          bounds.centerX(), bounds.centerY(), (minDimension / 2f) - inset, borderPaint);
+    } else {
+      canvas.drawRect(
+          bounds.left + inset,
+          bounds.top + inset,
+          bounds.right - inset,
+          bounds.bottom - inset,
+          borderPaint);
     }
 
     // Draw letter/digit only if the first character is an english letter or there's a override
@@ -215,7 +251,6 @@ public class LetterTileDrawable extends Drawable {
       // Scale text by canvas bounds and user selected scaling factor
       paint.setTextSize(scale * letterToTileRatio * minDimension);
       paint.getTextBounds(firstChar, 0, 1, rect);
-      paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
       paint.setColor(tileFontColor);
 
       // Draw the letter in the canvas, vertically shifted up or down by the user-defined
@@ -249,33 +284,24 @@ public class LetterTileDrawable extends Drawable {
     return this;
   }
 
-  /** Returns a deterministic color based on the provided contact identifier string. */
+  /** Returns a uniform professional background color, reserving spam color for spam entries. */
   private int pickColor(final String identifier) {
     if (contactType == TYPE_SPAM) {
       return spamColor;
     }
-
-    if (contactType == TYPE_VOICEMAIL
-        || contactType == TYPE_BUSINESS
-        || TextUtils.isEmpty(identifier)) {
-      return defaultColor;
-    }
-
-    // String.hashCode() implementation is not supposed to change across java versions, so
-    // this should guarantee the same email address always maps to the same color.
-    // The email should already have been normalized by the ContactRequest.
-    final int color = Math.abs(identifier.hashCode()) % colors.length();
-    return colors.getColor(color, defaultColor);
+    return defaultColor;
   }
 
   @Override
   public void setAlpha(final int alpha) {
     paint.setAlpha(alpha);
+    borderPaint.setAlpha((alpha * Color.alpha(borderColor)) / 255);
   }
 
   @Override
   public void setColorFilter(final ColorFilter cf) {
     paint.setColorFilter(cf);
+    borderPaint.setColorFilter(cf);
   }
 
   @Override

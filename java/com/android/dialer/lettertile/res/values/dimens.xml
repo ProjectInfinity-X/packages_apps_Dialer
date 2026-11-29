@@ -16,5 +16,5 @@
   -->
 <resources>
   <!-- Dimensions for contact letter tiles -->
-  <item name="letter_to_tile_ratio" type="dimen">67%</item>
+  <item name="letter_to_tile_ratio" type="dimen">50%</item>
 </resources>
