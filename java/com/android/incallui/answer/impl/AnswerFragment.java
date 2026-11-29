@@ -54,6 +54,7 @@ import androidx.fragment.app.Fragment;
 
 import com.android.dialer.R;
 import android.graphics.Color;
+import android.widget.TextView;
 import android.view.WindowManager;
 import android.view.Window;
 import android.view.SurfaceControl;
@@ -517,6 +518,7 @@ public class AnswerFragment extends Fragment
       return;
     }
     contactGridManager.setPrimary(primaryInfo);
+    updateLightModeAppearance();
     getAnswerMethod().setShowIncomingWillDisconnect(primaryInfo.answeringDisconnectsOngoingCall());
     getAnswerMethod()
         .setContactPhoto(
@@ -597,6 +599,7 @@ public class AnswerFragment extends Fragment
     LogUtil.i("AnswerFragment.setCallState", primaryCallState.toString());
     this.primaryCallState = primaryCallState;
     contactGridManager.setCallState(primaryCallState);
+    updateLightModeAppearance();
   }
 
   @Override
@@ -823,8 +826,36 @@ public class AnswerFragment extends Fragment
     if (primaryCallState != null) {
       contactGridManager.setCallState(primaryCallState);
     }
+    updateLightModeAppearance();
 
     restoreBackgroundMaskColor();
+  }
+
+  private void updateLightModeAppearance() {
+    boolean isLight = contactGridManager != null && contactGridManager.isLightShapedAvatarActive();
+    if (secondaryButton != null) {
+      secondaryButton.setLightMode(isLight);
+    }
+    if (answerAndReleaseButton != null) {
+      answerAndReleaseButton.setLightMode(isLight);
+    }
+    View root = getView();
+    if (root == null) {
+      return;
+    }
+    int hintColor = isLight ? 0x99000000 : 0xDDFFFFFF;
+    int labelColor = isLight ? Color.BLACK : Color.WHITE;
+    setTextColorIfPresent(root, R.id.incoming_swipe_to_answer_text, hintColor);
+    setTextColorIfPresent(root, R.id.incoming_swipe_to_reject_text, hintColor);
+    setTextColorIfPresent(root, R.id.two_button_decline_label, labelColor);
+    setTextColorIfPresent(root, R.id.two_button_answer_label, labelColor);
+  }
+
+  private static void setTextColorIfPresent(View root, int id, int color) {
+    TextView tv = root.findViewById(id);
+    if (tv != null) {
+      tv.setTextColor(color);
+    }
   }
 
   @Override

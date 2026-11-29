@@ -482,6 +482,15 @@ public class ContactGridManager {
         && !primaryInfo.isSpam();
   }
 
+  /** Returns true when shaped avatar mode is active on a light theme background. */
+  public boolean isLightShapedAvatarActive() {
+    if (!isShapedAvatarActive) {
+      return false;
+    }
+    return (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+        != Configuration.UI_MODE_NIGHT_YES;
+  }
+
   private void applyShapedAvatarAppearance(boolean active) {
     if (!active && !isShapedAvatarActive) {
       return;

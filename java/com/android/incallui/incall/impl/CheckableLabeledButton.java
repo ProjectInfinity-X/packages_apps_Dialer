@@ -56,6 +56,12 @@ public class CheckableLabeledButton extends LinearLayout implements Checkable {
   private TextView labelView;
   private Drawable background;
   private Drawable backgroundMore;
+  private Drawable backgroundLight;
+  private Drawable backgroundMoreLight;
+  private boolean shouldShowMoreIndicator;
+  private boolean isLightMode;
+  private boolean hasCustomCheckedColor;
+  @ColorInt private int customCheckedColor;
 
   public CheckableLabeledButton(Context context, AttributeSet attrs) {
     super(context, attrs);
@@ -77,6 +83,10 @@ public class CheckableLabeledButton extends LinearLayout implements Checkable {
             R.drawable.incall_button_background_more, context.getTheme());
     background = ResourcesCompat.getDrawable(getResources(),
             R.drawable.incall_button_background, context.getTheme());
+    backgroundMoreLight = ResourcesCompat.getDrawable(getResources(),
+            R.drawable.incall_button_background_more_light, context.getTheme());
+    backgroundLight = ResourcesCompat.getDrawable(getResources(),
+            R.drawable.incall_button_background_light, context.getTheme());
 
     TypedArray typedArray =
         context.obtainStyledAttributes(attrs, R.styleable.CheckableLabeledButton);
@@ -141,10 +151,43 @@ public class CheckableLabeledButton extends LinearLayout implements Checkable {
   }
 
   public void setCheckedColor(@ColorInt int color) {
-    iconView.setImageTintList(
-        new ColorStateList(
-            new int[][] {new int[] {android.R.attr.state_checked}, new int[] {}},
-            new int[] {color, Color.WHITE}));
+    hasCustomCheckedColor = true;
+    customCheckedColor = color;
+    updateIconTint();
+  }
+
+  /** Adapts the button colors for a light or dark caller screen background. */
+  public void setLightMode(boolean isLightMode) {
+    if (this.isLightMode == isLightMode) {
+      return;
+    }
+    this.isLightMode = isLightMode;
+    labelView.setTextColor(isLightMode ? Color.BLACK : Color.WHITE);
+    updateIconTint();
+    updateIconBackground();
+  }
+
+  private void updateIconTint() {
+    if (hasCustomCheckedColor) {
+      int uncheckedColor = isLightMode ? Color.BLACK : Color.WHITE;
+      iconView.setImageTintList(
+          new ColorStateList(
+              new int[][] {new int[] {android.R.attr.state_checked}, new int[] {}},
+              new int[] {customCheckedColor, uncheckedColor}));
+    } else {
+      int tintRes =
+          isLightMode ? R.color.incall_button_icon_light : R.color.incall_button_icon;
+      iconView.setImageTintList(
+          getResources().getColorStateList(tintRes, getContext().getTheme()));
+    }
+  }
+
+  private void updateIconBackground() {
+    if (isLightMode) {
+      iconView.setBackground(shouldShowMoreIndicator ? backgroundMoreLight : backgroundLight);
+    } else {
+      iconView.setBackground(shouldShowMoreIndicator ? backgroundMore : background);
+    }
   }
 
   public Drawable getIconDrawable() {
@@ -168,7 +211,8 @@ public class CheckableLabeledButton extends LinearLayout implements Checkable {
 
   /** Shows or hides a little down arrow to indicate that the button will pop up a menu. */
   public void setShouldShowMoreIndicator(boolean shouldShow) {
-    iconView.setBackground(shouldShow ? backgroundMore : background);
+    shouldShowMoreIndicator = shouldShow;
+    updateIconBackground();
   }
 
   @Override

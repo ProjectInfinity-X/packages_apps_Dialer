@@ -42,6 +42,7 @@ public class InCallButtonGridFragment extends Fragment {
 
   private final CheckableLabeledButton[] buttons = new CheckableLabeledButton[BUTTON_COUNT];
   private OnButtonGridCreatedListener buttonGridListener;
+  private boolean isLightMode;
 
   public static Fragment newInstance() {
     return new InCallButtonGridFragment();
@@ -67,6 +68,10 @@ public class InCallButtonGridFragment extends Fragment {
     buttons[4] = ((CheckableLabeledButton) view.findViewById(R.id.incall_fifth_button));
     buttons[5] = ((CheckableLabeledButton) view.findViewById(R.id.incall_sixth_button));
 
+    if (isLightMode) {
+      setLightMode(true);
+    }
+
     return view;
   }
 
@@ -80,6 +85,15 @@ public class InCallButtonGridFragment extends Fragment {
   public void onDestroyView() {
     super.onDestroyView();
     buttonGridListener.onButtonGridDestroyed();
+  }
+
+  public void setLightMode(boolean isLightMode) {
+    this.isLightMode = isLightMode;
+    for (CheckableLabeledButton button : buttons) {
+      if (button != null) {
+        button.setLightMode(isLightMode);
+      }
+    }
   }
 
   public void onInCallScreenDialpadVisibilityChange(boolean isShowing) {

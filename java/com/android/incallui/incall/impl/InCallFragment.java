@@ -324,6 +324,7 @@ public class InCallFragment extends Fragment
     LogUtil.i("InCallFragment.setPrimary", primaryInfo.toString());
     setAdapterMedia(primaryInfo.multimediaData(), primaryInfo.showInCallButtonGrid());
     contactGridManager.setPrimary(primaryInfo);
+    updateLightModeAppearance();
   }
 
   private void setAdapterMedia(MultimediaData multimediaData, boolean showInCallButtonGrid) {
@@ -376,6 +377,7 @@ public class InCallFragment extends Fragment
   public void setCallState(@NonNull PrimaryCallState primaryCallState) {
     LogUtil.i("InCallFragment.setCallState", primaryCallState.toString());
     contactGridManager.setCallState(primaryCallState);
+    updateLightModeAppearance();
     getButtonController(InCallButtonIds.BUTTON_SWITCH_TO_SECONDARY)
         .setAllowed(primaryCallState.swapToSecondaryButtonState() != ButtonState.NOT_SUPPORT);
     getButtonController(InCallButtonIds.BUTTON_SWITCH_TO_SECONDARY)
@@ -596,6 +598,17 @@ public class InCallFragment extends Fragment
     this.inCallButtonGridFragment = inCallButtonGridFragment;
     inCallButtonUiDelegate.onInCallButtonUiReady(this);
     updateButtonStates();
+    updateLightModeAppearance();
+  }
+
+  private void updateLightModeAppearance() {
+    boolean isLight = contactGridManager != null && contactGridManager.isLightShapedAvatarActive();
+    if (inCallButtonGridFragment != null) {
+      inCallButtonGridFragment.setLightMode(isLight);
+    }
+    if (paginator != null) {
+      paginator.setLightMode(isLight);
+    }
   }
 
   @Override

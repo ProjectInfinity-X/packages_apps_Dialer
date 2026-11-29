@@ -52,8 +52,8 @@ public class SwipeButtonView extends AppCompatImageView {
 
   private final int minBackgroundRadius;
   private final Paint circlePaint;
-  private final int inverseColor;
-  private final int normalColor;
+  private int inverseColor;
+  private int normalColor;
   private final ArgbEvaluator colorInterpolator;
   private final FlingAnimationUtils flingAnimationUtils;
   private float circleRadius;
@@ -66,7 +66,7 @@ public class SwipeButtonView extends AppCompatImageView {
   private boolean circleWillBeHidden;
   private final int[] tempPoint = new int[2];
   private float tmageScale = 1f;
-  private final int circleColor;
+  private int circleColor;
   private View previewView;
   private float circleStartRadius;
   private float maxCircleSize;
@@ -127,6 +127,18 @@ public class SwipeButtonView extends AppCompatImageView {
             .getDimensionPixelSize(R.dimen.answer_affordance_min_background_radius);
     colorInterpolator = new ArgbEvaluator();
     flingAnimationUtils = new FlingAnimationUtils(context, 0.3f);
+  }
+
+  /** Adapts the button icon and ripple circle colors for a light or dark background. */
+  public void setLightMode(boolean isLightMode) {
+    normalColor = isLightMode ? 0xff000000 : 0xffffffff;
+    inverseColor = isLightMode ? 0xffffffff : 0xff000000;
+    circleColor = isLightMode ? 0xff000000 : 0xffffffff;
+    circlePaint.setColor(circleColor);
+    if (getDrawable() != null) {
+      updateIconColor();
+    }
+    invalidate();
   }
 
   @Override

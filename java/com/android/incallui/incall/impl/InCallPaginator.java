@@ -20,6 +20,7 @@ package com.android.incallui.incall.impl;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.util.AttributeSet;
@@ -76,6 +77,20 @@ public class InCallPaginator extends View implements ViewPager.OnPageChangeListe
     transitionAnimator.setInterpolator(null);
     transitionAnimator.setCurrentFraction(0f);
     transitionAnimator.addUpdateListener(animation -> invalidate());
+  }
+
+  /** Adapts paginator dot colors for a light or dark caller screen background. */
+  public void setLightMode(boolean isLightMode) {
+    int activeDotColor =
+        isLightMode ? Color.BLACK : getContext().getColor(R.color.paginator_dot);
+    int inactiveDotColor =
+        isLightMode ? 0x66000000 : getContext().getColor(R.color.paginator_path);
+    if (activeDotPaintPortrait.getColor() != activeDotColor
+        || inactiveDotPaintPortrait.getColor() != inactiveDotColor) {
+      activeDotPaintPortrait.setColor(activeDotColor);
+      inactiveDotPaintPortrait.setColor(inactiveDotColor);
+      invalidate();
+    }
   }
 
   private void setProgress(float progress, boolean toFirstPage) {
