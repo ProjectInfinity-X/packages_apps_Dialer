@@ -39,4 +39,14 @@
       android:defaultValue="@string/display_options_view_given_name_first_value"
       app:iconSpaceReserved="false"/>
 
+  <ListPreference
+      android:dialogTitle="@string/display_options_caller_screen_labels"
+      android:key="@string/display_options_caller_screen_labels_key"
+      android:summary="%s"
+      android:entries="@array/caller_screen_labels_entries"
+      android:entryValues="@array/caller_screen_labels_values"
+      android:title="@string/display_options_caller_screen_labels"
+      android:defaultValue="@string/display_options_caller_screen_labels_left_value"
+      app:iconSpaceReserved="false"/>
+
 </PreferenceScreen>

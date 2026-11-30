@@ -35,4 +35,12 @@
     <!-- Dialer postcall -->
     <string name="enable_post_call_title">Post call snackbar</string>
     <string name="enable_post_call_summary">Enable post call notifications at the bottom of screen</string>
+
+    <!-- Caller screen labels -->
+    <string name="display_options_caller_screen_labels">Caller screen labels</string>
+    <string translatable="false" name="display_options_caller_screen_labels_key">caller_screen_labels_alignment</string>
+    <string name="display_options_caller_screen_labels_left">Left</string>
+    <string translatable="false" name="display_options_caller_screen_labels_left_value">left</string>
+    <string name="display_options_caller_screen_labels_centered">Centered</string>
+    <string translatable="false" name="display_options_caller_screen_labels_centered_value">centered</string>
 </resources>

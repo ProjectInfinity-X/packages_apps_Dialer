@@ -18,6 +18,7 @@
 package com.android.incallui.contactgrid;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.drawable.Animatable;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
@@ -36,16 +37,21 @@ import android.telephony.PhoneNumberUtils;
 import android.text.BidiFormatter;
 import android.text.TextDirectionHeuristics;
 import android.text.TextUtils;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityEvent;
 import android.widget.Chronometer;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.Space;
 import android.widget.TextView;
 import android.widget.ViewAnimator;
 
 import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
+import androidx.preference.PreferenceManager;
 
 import com.android.dialer.R;
 import com.android.dialer.common.Assert;
@@ -146,6 +152,101 @@ public class ContactGridManager {
 
     deviceNumberTextView = view.findViewById(R.id.contactgrid_device_number_text);
     deviceNumberDivider = view.findViewById(R.id.contactgrid_location_divider);
+
+    applyCenteredLayoutIfEnabled();
+  }
+
+  private boolean isCallerScreenLabelsCentered() {
+    SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+    String key = context.getString(R.string.display_options_caller_screen_labels_key);
+    String defaultValue =
+        context.getString(R.string.display_options_caller_screen_labels_left_value);
+    String centeredValue =
+        context.getString(R.string.display_options_caller_screen_labels_centered_value);
+    return centeredValue.equals(prefs.getString(key, defaultValue));
+  }
+
+  private void applyCenteredLayoutIfEnabled() {
+    if (!isCallerScreenLabelsCentered()) {
+      return;
+    }
+
+    int horizontalMarginPx =
+        Math.round(24 * context.getResources().getDisplayMetrics().density);
+
+    if (contactGridLayout instanceof LinearLayout) {
+      ((LinearLayout) contactGridLayout).setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+    }
+    ViewGroup.LayoutParams gridParams = contactGridLayout.getLayoutParams();
+    if (gridParams instanceof ViewGroup.MarginLayoutParams) {
+      ViewGroup.MarginLayoutParams marginParams = (ViewGroup.MarginLayoutParams) gridParams;
+      if (marginParams.getMarginStart() != marginParams.getMarginEnd()) {
+        marginParams.setMarginStart(0);
+        marginParams.setMarginEnd(0);
+        contactGridLayout.setLayoutParams(marginParams);
+      }
+    }
+
+    View topRow = (View) statusTextView.getParent();
+    if (topRow instanceof LinearLayout) {
+      ((LinearLayout) topRow).setGravity(Gravity.CENTER);
+    }
+    centerInLinearLayout(topRow, horizontalMarginPx);
+    statusTextView.setGravity(Gravity.CENTER_HORIZONTAL);
+    if (statusTextView.getLayoutParams() instanceof LinearLayout.LayoutParams) {
+      LinearLayout.LayoutParams statusParams =
+          (LinearLayout.LayoutParams) statusTextView.getLayoutParams();
+      statusParams.gravity = Gravity.CENTER;
+      statusTextView.setLayoutParams(statusParams);
+    }
+
+    centerInLinearLayout(contactNameTextView, horizontalMarginPx);
+    contactNameTextView.setGravity(Gravity.CENTER_HORIZONTAL);
+
+    View bottomRow = (View) bottomTextSwitcher.getParent();
+    if (bottomRow instanceof LinearLayout) {
+      ((LinearLayout) bottomRow).setGravity(Gravity.CENTER);
+    }
+    centerInLinearLayout(bottomRow, horizontalMarginPx);
+    if (bottomTextSwitcher.getLayoutParams() instanceof LinearLayout.LayoutParams) {
+      LinearLayout.LayoutParams switcherParams =
+          (LinearLayout.LayoutParams) bottomTextSwitcher.getLayoutParams();
+      switcherParams.gravity = Gravity.CENTER;
+      bottomTextSwitcher.setLayoutParams(switcherParams);
+    }
+    centerTextInFrame(bottomTextView);
+    centerTextInFrame(bottomTimerView);
+    forwardedNumberView.setGravity(Gravity.CENTER_HORIZONTAL);
+
+    View importantCallBadge = view.findViewById(R.id.incall_important_call_badge);
+    if (importantCallBadge != null) {
+      centerInLinearLayout(importantCallBadge, horizontalMarginPx);
+    }
+    if (deviceNumberTextView != null) {
+      deviceNumberTextView.setGravity(Gravity.CENTER_HORIZONTAL);
+    }
+  }
+
+  private static void centerInLinearLayout(View target, int horizontalMarginPx) {
+    ViewGroup.LayoutParams rawParams = target.getLayoutParams();
+    if (!(rawParams instanceof LinearLayout.LayoutParams)) {
+      return;
+    }
+    LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) rawParams;
+    params.gravity = Gravity.CENTER_HORIZONTAL;
+    params.setMarginStart(horizontalMarginPx);
+    params.setMarginEnd(horizontalMarginPx);
+    target.setLayoutParams(params);
+  }
+
+  private static void centerTextInFrame(TextView target) {
+    target.setGravity(Gravity.CENTER_HORIZONTAL);
+    ViewGroup.LayoutParams rawParams = target.getLayoutParams();
+    if (rawParams instanceof FrameLayout.LayoutParams) {
+      FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) rawParams;
+      params.gravity = Gravity.CENTER_HORIZONTAL;
+      target.setLayoutParams(params);
+    }
   }
 
   public void show() {
@@ -312,16 +413,6 @@ public class ContactGridManager {
           primaryInfo.nameIsNumber()
               ? PhoneNumberUtils.createTtsSpannable(primaryInfo.name())
               : primaryInfo.name());
-
-	if (!primaryInfo.nameIsNumber()){
-	String name = primaryInfo.name();
-	String[] names = name.split(" ", 2);
-        String firstName = names[0];
-        String restName  = "";
-	if (names.length > 1)
-            restName = "\n"+names[1];
-	contactNameTextView.setText(firstName+restName);
-	}
 
       // Set direction of the name field
       int nameDirection = View.TEXT_DIRECTION_INHERIT;
