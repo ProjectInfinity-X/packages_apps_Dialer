@@ -119,10 +119,31 @@ public class AudioRouteSelectorDialogFragment extends BottomSheetDialogFragment 
             hasConnectedBluetooth = true;
         }
 
+        boolean bluetoothSupported =
+                (audioState.getSupportedRouteMask() & CallAudioState.ROUTE_BLUETOOTH) != 0;
+        boolean wiredHeadsetSupported =
+                (audioState.getSupportedRouteMask() & CallAudioState.ROUTE_WIRED_HEADSET) != 0;
+
         TextView headsetTextView = view.findViewById(R.id.audioroute_headset);
         if (hasConnectedBluetooth) {
             String bluetoothName = BluetoothUtil.getAliasName(activeBluetoothDevice);
             headsetTextView.setText(bluetoothName.isEmpty() ? getString(R.string.audioroute_bluetooth) : bluetoothName);
+            headsetTextView.setVisibility(View.VISIBLE);
+        } else if (bluetoothSupported && !wiredHeadsetSupported) {
+            // Bluetooth is available but not the current route, for example while the call
+            // is on the speaker or the earpiece: still offer it so the user can switch back
+            BluetoothDevice bluetoothDevice = activeBluetoothDevice;
+            if (bluetoothDevice == null && bluetoothDeviceSet != null) {
+                for (BluetoothDevice device : bluetoothDeviceSet) {
+                    bluetoothDevice = device;
+                    break;
+                }
+            }
+            String bluetoothName = BluetoothUtil.getAliasName(bluetoothDevice);
+            headsetTextView.setText(
+                    TextUtils.isEmpty(bluetoothName)
+                            ? getString(R.string.audioroute_bluetooth)
+                            : bluetoothName);
             headsetTextView.setVisibility(View.VISIBLE);
         } else {
             if ((audioState.getSupportedRouteMask() & CallAudioState.ROUTE_WIRED_HEADSET) != 0) {
